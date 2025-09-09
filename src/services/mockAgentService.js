@@ -1,91 +1,93 @@
 // Mock service to simulate agent processing
 export const mockAgentSystem = async (requestText, eventSource) => {
   // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 500));
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+
+  // Simulate an error for testing
+  if (requestText.toLowerCase().includes("error")) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    throw new Error(
+      "Simulated processing error - please try a different request"
+    );
+  }
+
+  // Initialize all agents at once with "waiting" status
+  const agents = [
+    { id: 1, name: "Planning Agent", status: "waiting", progress: 0 },
+    { id: 2, name: "Execution Agent", status: "waiting", progress: 0 },
+    { id: 3, name: "Aggregation Agent", status: "waiting", progress: 0 },
+  ];
+
+  // Send initial state for all agents
+  agents.forEach((agent) => {
+    simulateAgentUpdate(eventSource, agent);
+  });
+
+  // Send thinking emoji at the bottom
+  const thinkingEvent = new MessageEvent("message", {
+    data: JSON.stringify({
+      type: "thinking",
+      emoji: "🤔",
+      message: "Processing your request...",
+    }),
+  });
+  eventSource.onmessage(thinkingEvent);
 
   // Simulate planning agent
-  simulateAgentUpdate(eventSource, {
-    id: 1,
-    name: "Planning Agent",
-    status: "processing",
-    progress: 0,
-  });
+  agents[0].status = "processing";
+  simulateAgentUpdate(eventSource, agents[0]);
 
   for (let i = 0; i <= 100; i += 10) {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    simulateAgentUpdate(eventSource, {
-      id: 1,
-      name: "Planning Agent",
-      status: "processing",
-      progress: i,
-    });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    agents[0].progress = i;
+    simulateAgentUpdate(eventSource, agents[0]);
   }
 
-  simulateAgentUpdate(eventSource, {
-    id: 1,
-    name: "Planning Agent",
-    status: "completed",
-    progress: 100,
-  });
+  agents[0].status = "completed";
+  simulateAgentUpdate(eventSource, agents[0]);
 
   // Simulate execution agent
-  simulateAgentUpdate(eventSource, {
-    id: 2,
-    name: "Execution Agent",
-    status: "processing",
-    progress: 0,
-  });
+  agents[1].status = "processing";
+  simulateAgentUpdate(eventSource, agents[1]);
 
   for (let i = 0; i <= 100; i += 20) {
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    simulateAgentUpdate(eventSource, {
-      id: 2,
-      name: "Execution Agent",
-      status: "processing",
-      progress: i,
-    });
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    agents[1].progress = i;
+    simulateAgentUpdate(eventSource, agents[1]);
   }
 
-  simulateAgentUpdate(eventSource, {
-    id: 2,
-    name: "Execution Agent",
-    status: "completed",
-    progress: 100,
-  });
+  agents[1].status = "completed";
+  simulateAgentUpdate(eventSource, agents[1]);
 
   // Simulate aggregation agent
-  simulateAgentUpdate(eventSource, {
-    id: 3,
-    name: "Aggregation Agent",
-    status: "processing",
-    progress: 0,
-  });
+  agents[2].status = "processing";
+  simulateAgentUpdate(eventSource, agents[2]);
 
   for (let i = 0; i <= 100; i += 25) {
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    simulateAgentUpdate(eventSource, {
-      id: 3,
-      name: "Aggregation Agent",
-      status: "processing",
-      progress: i,
-    });
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    agents[2].progress = i;
+    simulateAgentUpdate(eventSource, agents[2]);
   }
 
-  simulateAgentUpdate(eventSource, {
-    id: 3,
-    name: "Aggregation Agent",
-    status: "completed",
-    progress: 100,
-  });
+  agents[2].status = "completed";
+  simulateAgentUpdate(eventSource, agents[2]);
 
-  // Simulate final result
-  await new Promise((resolve) => setTimeout(resolve, 500));
+  // Keep all agents visible with completed status
+  await new Promise((resolve) => setTimeout(resolve, 800));
+
+  // Remove thinking emoji before showing final result
+  const clearThinkingEvent = new MessageEvent("message", {
+    data: JSON.stringify({
+      type: "clear_thinking",
+    }),
+  });
+  eventSource.onmessage(clearThinkingEvent);
 
   // Send final result
   const event = new MessageEvent("message", {
     data: JSON.stringify({
       type: "final_result",
-      result: `Processed request: "${requestText}"\n\nGenerated comprehensive business analysis with actionable insights and recommendations. All agents completed their tasks successfully.`,
+      result: `Analysis Complete\n\nRequest: "${requestText}"\n\nSummary:\nOur analysis team has processed your request and generated comprehensive insights. The planning phase established the optimal approach, the execution phase gathered and processed relevant data, and the aggregation phase synthesized everything into actionable recommendations.\n\nKey Findings:\n• Identified 3 main opportunity areas\n• Developed 5 strategic recommendations\n• Created implementation timeline\n\nNext Steps:\nReview the detailed recommendations and schedule a follow-up discussion to implement the strategy.`,
     }),
   });
 

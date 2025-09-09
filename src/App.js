@@ -16,10 +16,13 @@ function App() {
     setRequestStatus("processing");
     setFinalResult(null);
     setTimelineEvents([
-      { type: "info", message: "Request received", timestamp: new Date() },
+      {
+        type: "info",
+        message: "Request received and queued for processing",
+        timestamp: new Date(),
+      },
     ]);
 
-    // Set up SSE connection for real-time updates
     const eventSource = setupSSEConnection((event) => {
       const data = JSON.parse(event.data);
 
@@ -68,7 +71,6 @@ function App() {
       }
     });
 
-    // Initialize agents based on request
     const initialAgents = [
       { id: 1, name: "Planning Agent", status: "pending", progress: 0 },
       { id: 2, name: "Execution Agent", status: "pending", progress: 0 },
@@ -77,7 +79,6 @@ function App() {
 
     setAgents(initialAgents);
 
-    // Start the mock processing
     try {
       await mockAgentSystem(requestText, eventSource);
     } catch (error) {
@@ -86,7 +87,7 @@ function App() {
         ...prev,
         {
           type: "error",
-          message: `Error: ${error.message}`,
+          message: `Processing error: ${error.message}`,
           timestamp: new Date(),
         },
       ]);
@@ -104,6 +105,10 @@ function App() {
     <div className="app">
       <header className="app-header">
         <h1>Multi-Agent Request System</h1>
+        <p>
+          Submit your business request and watch our AI agents process it in
+          real-time
+        </p>
       </header>
 
       <main className="app-main">
@@ -119,6 +124,9 @@ function App() {
           <>
             <div className="status-container">
               <h2>Agent Status</h2>
+              <p className="section-description">
+                Tracking progress of each specialized agent
+              </p>
               <div className="agents-grid">
                 {agents.map((agent) => (
                   <AgentStatus key={agent.id} agent={agent} />
@@ -128,6 +136,9 @@ function App() {
 
             <div className="timeline-container">
               <h2>Processing Timeline</h2>
+              <p className="section-description">
+                Real-time updates of your request journey
+              </p>
               <Timeline events={timelineEvents} />
             </div>
           </>
@@ -135,7 +146,10 @@ function App() {
 
         {finalResult && (
           <div className="result-container">
-            <h2>Final Result</h2>
+            <h2>Analysis Results</h2>
+            <p className="section-description">
+              Your processed request with insights
+            </p>
             <div className="result-content">{finalResult}</div>
           </div>
         )}
